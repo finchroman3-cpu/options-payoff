@@ -8,6 +8,7 @@ export default function Home() {
   const [presetKey, setPresetKey] = useState<string>("longCall");
   const [legs, setLegs] = useState<Leg[]>(presets.longCall.legs);
   const [spotPrice, setSpotPrice] = useState<number>(presets.longCall.spot);
+  const [hoverData, setHoverData] = useState<{ price: number; payoff: number } | null>(null);
 
   // Price range for chart (spot +/- 30%)
   const priceRange: [number, number] = useMemo(() => {
@@ -29,6 +30,10 @@ export default function Home() {
     () => totalPayoff(legs, spotPrice),
     [legs, spotPrice]
   );
+
+  // Display P/L: use hover if hovering, otherwise spot
+  const displayPrice = hoverData && hoverData.price > 0 ? hoverData.price : spotPrice;
+  const displayPL = hoverData && hoverData.price > 0 ? hoverData.payoff : currentPL;
 
   const loadPreset = (key: string) => {
     setPresetKey(key);
@@ -95,19 +100,30 @@ export default function Home() {
               </h2>
               <div className="text-right">
                 <div className="text-xs" style={{ color: "var(--muted)" }}>
-                  Current P/L at spot:
+                  {hoverData && hoverData.price > 0 ? "At cursor:" : "At spot:"} ${displayPrice.toFixed(2)}
                 </div>
                 <div
                   className="text-xl font-bold"
-                  style={{ color: currentPL >= 0 ? "var(--green)" : "var(--red)" }}
+                  style={{ color: displayPL >= 0 ? "var(--green)" : "var(--red)" }}
                 >
-                  ${currentPL.toFixed(2)}
+                  {displayPL >= 0 ? "+" : ""}${displayPL.toFixed(2)}
                 </div>
               </div>
             </div>
 
             <div style={{ aspectRatio: "2 / 1", minHeight: "300px" }}>
-              <PayoffChart curve={curve} spotPrice={spotPrice} breakevens={metrics.breakevens} />
+              <PayoffChart
+                curve={curve}
+                spotPrice={spotPrice}
+                breakevens={metrics.breakevens}
+                onHover={(price, payoff) => {
+                  if (price > 0) {
+                    setHoverData({ price, payoff });
+                  } else {
+                    setHoverData(null);
+                  }
+                }}
+              />
             </div>
 
             <p className="text-xs mt-3" style={{ color: "var(--muted)" }}>
